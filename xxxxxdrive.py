@@ -35,7 +35,6 @@ flipped = False
 num = 0
 
 data = []
-t_data = []
 getdata = True
 
 def sign(x):
@@ -69,12 +68,17 @@ class PID:
         self.previous_error = 0
         self.integral = 0
         self.timer = 0
+        self.top_error = 0
     
     def calculate(self, error, dt=0.01):
+        if abs(error) > self.top_error:
+            self.top_error = abs(error)
+
         self.timer += dt
         d_err = (error - self.previous_error) / dt
-
         pred_error = error + (d_err * self.predictive_momentum)
+        if abs(error) > 0.2 * self.top_error:
+            pred_error = error
 
         p_term = self.kp * pred_error
         self.integral += error * dt
@@ -95,7 +99,7 @@ XDriver = PID(1.33, 0, 0.045)
 ZDriver = PID(1.33, 0, 0.045)
 Rotater = PID(0.53, 0, 0.045)
 Lifter = PID(0.1, 0, 0.01)
-Aligner = PID(2, 0, 0, 0.3)
+Aligner = PID(2, 0, 0, 0.05)
 
 def multifunction(motion: list[float] = [0.0, 0.0], motion_cap: float = 10,
                   rotate: float = 0, rotate_cap: float = 10, swing_strength = 0,
@@ -276,7 +280,6 @@ def givemedata():
         print(end=txt + ", ")
         sleep(0.1, MSEC)
 
-
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 def autonomous():
@@ -293,111 +296,8 @@ def autonomous():
 
         f(drive=[[]], rotate=[90, 10])
 
-"""
-if AUTON_SIDE == 0:
-    multifunction(lift=200, pause=200)
-    multifunction(lift=-200, pause=300)
-    multifunction(motion=[15], motion_cap=7, lift=400)
-    multifunction(rotate=90, rotate_cap=8)
-    multifunction(motion=[999], motion_cap=4, lift=300, pause=0)
-    multifunction(motion=[-1.4], motion_cap=6, lift=-350)
-    claw(250) # Pin 1 Placed
-    multifunction(motion=[-16], motion_cap=7)
-    multifunction(rotate=-45)
-    multifunction(motion=[26.3], motion_cap=5, lift=-800, pause=0)
-    claw(150) # Pin 2 Grabbed
-    multifunction(lift=200)
-    multifunction(motion=[6.7], motion_cap=5, lift=650)
-    multifunction(rotate=135, rotate_cap=4, pause=0)
-    multifunction(motion=[13.5], motion_cap=6, lift=450, pause=0)
-    multifunction(lift=-900, pause=0)
-    claw(250) # Pin 2 Placed
-    multifunction(motion=[-15.5], motion_cap=8, lift=-500)
-    multifunction(rotate=-45, rotate_cap=6)
-    multifunction(motion=[26.5], motion_cap=6, pause=0)
-    claw(150) # Pin 3 Grabbed
-    multifunction(motion=[7], motion_cap=6, lift=1300)
-    multifunction(rotate=135, rotate_cap=8)
-    #multifunction(motion=[999], motion_cap=4, lift=650, pause=0)
-    #multifunction(motion=[-1], motion_cap=6, lift=-100)
-
-elif AUTON_SIDE == 1:
-    multifunction(lift=200, pause=200)
-    multifunction(lift=-200, pause=300)
-    multifunction(motion=[15], motion_cap=7, lift=400)
-    multifunction(rotate=-90, rotate_cap=8)
-    multifunction(motion=[999], motion_cap=4, lift=300, pause=0) 
-    multifunction(motion=[-1.4], motion_cap=6, lift=-350)
-    claw(250) # Pin 1 Placed
-    multifunction(motion=[-16], motion_cap=7)
-    multifunction(rotate=45)
-    multifunction(motion=[26.3], motion_cap=5, lift=-800, pause=0)
-    claw(150) # Pin 2 Grabbed
-    multifunction(lift=200)
-    multifunction(motion=[6.7], motion_cap=5, lift=650)
-    multifunction(rotate=-135, rotate_cap=4, pause=0)
-    multifunction(motion=[13.5], motion_cap=6, lift=450, pause=0)
-    multifunction(lift=-900, pause=0)
-    claw(250) # Pin 2 Placed
-    multifunction(motion=[-15.5], motion_cap=8, lift=-500)
-    multifunction(rotate=45, rotate_cap=6)
-    multifunction(motion=[26.5], motion_cap=6, pause=0)
-    claw(150) # Pin 3 Grabbed
-    multifunction(motion=[7], motion_cap=6, lift=1300)
-    multifunction(rotate=-135, rotate_cap=8)
-    #multifunction(motion=[999], motion_cap=4, lift=650, pause=0)
-    #multifunction(motion=[-1], motion_cap=6, lift=-100)
-
-elif AUTON_SIDE == 2:
-    multifunction(lift=200, pause=200)
-    multifunction(lift=-200, pause=300)
-    multifunction(motion=[15], motion_cap=7, lift=400)
-    multifunction(rotate=90, rotate_cap=8)
-    multifunction(motion=[999], motion_cap=4, lift=300, pause=0)
-    multifunction(motion=[-1.4], motion_cap=6, lift=-350)
-    claw(250) # Pin 1 Placed
-    multifunction(motion=[-16], motion_cap=7)
-    multifunction(rotate=-45)
-    multifunction(motion=[26.1], motion_cap=4, lift=-800, pause=0)
-    claw(150) # Pin 2 Grabbed
-    multifunction(lift=200)
-    multifunction(motion=[6.9], motion_cap=5, lift=650)
-    multifunction(rotate=135, rotate_cap=4, pause=0)
-    multifunction(motion=[9999], motion_cap=6, lift=450, pause=0)
-    multifunction(motion=[-1], motion_cap=4)
-    multifunction(lift=-900, pause=0)
-    claw(250) # Pin 2 Placed
-    multifunction(motion=[-16], motion_cap=8, lift=-500)
-    multifunction(rotate=-45, rotate_cap=6)
-    multifunction(motion=[26.5], motion_cap=6, pause=0)
-    claw(150) # Pin 3 Grabbed
-    multifunction(motion=[7], motion_cap=6, lift=1300)
-    multifunction(rotate=135, rotate_cap=8)
-    multifunction(motion=[999], motion_cap=4, lift=650, pause=0)
-    multifunction(motion=[-1], motion_cap=6, lift=-100)
-    claw(500) # Pin 3 Placed
-
-    for cycle in range(2):
-        multifunction(motion=[-9999], motion_cap=5, lift=-9999)
-        multifunction(motion=[5], motion_cap=6)
-        multifunction(rotate=-90, rotate_cap=5)
-        multifunction(motion=[18.5 - (cycle)], motion_cap=4)
-        claw(500)
-        multifunction(lift=400, pause=0)
-        multifunction(motion=[-14], motion_cap=6)
-        multifunction(rotate=90, rotate_cap=5)
-        multifunction(lift=1050)
-        multifunction(motion=[9999], motion_cap=4, lift=1000 + (500 * cycle), lift_cap=5)
-        multifunction(lift=-100, pause=0)
-        claw(500)
-
-    multifunction(motion=[-12], motion_cap=4, lift=-750)
-    multifunction(rotate=45)
-    multifunction(motion=[40], lift=-1100)
-"""
-
 def user_control():
-    global data, t_data
+    global data
     CTRL.buttonR1.pressed(chainbar)
     CTRL.buttonR2.pressed(claw)
     CTRL.buttonX.pressed(givemedata)
@@ -418,8 +318,6 @@ def user_control():
         if speedr != 0:
             base = I.rotation()
             Aligner.reset()
-
-        #speedz = -20
 
         correction = Aligner.calculate(I.rotation() - base, 0.002)
         if type(correction) == int:
